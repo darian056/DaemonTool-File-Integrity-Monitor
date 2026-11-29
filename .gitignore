@@ -1,7 +1,9 @@
 # Python cache files
-__pycache__/
+__pycache__
 *.pyc
 
 fim_data/
 fim_Logs/
 testfiles/
+.venv/
+
