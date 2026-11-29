@@ -8,6 +8,7 @@ from rich.console import Console
 import msvcrt
 import threading
 import json
+import os
 
 
 class MyEventHandler(FileSystemEventHandler):
@@ -51,17 +52,22 @@ class MyEventHandler(FileSystemEventHandler):
 
 
     def on_created(self, event):
-        if event.is_directory or self.should_ignore(event.src_path):
+        src_path = os.fsdecode(event.src_path)
+        if event.is_directory or self.should_ignore(src_path):
             return
-        ext = Path(event.src_path).suffix.lower()
+        ext = Path(src_path).suffix.lower()
         severity = self.extmap.get(ext, self.default_sev)
-        print(Fore.GREEN+f"Severity: {severity} | File created: {event.src_path}")
-        baselineengine.Logs(event.src_path, "CREATED")
+        print(Fore.GREEN+f"Severity: {severity} | File created: {src_path}")
+        baselineengine.Logs(src_path, "CREATED")
 
     def on_deleted(self, event):
-        if event.is_directory or self.should_ignore(event.src_path):
+        if event.is_directory:
             return
-        ext = Path(event.src_path).suffix.lower()
+        src_path = os.fsdecode(event.src_path)
+        if self.should_ignore(src_path):
+            return
+        
+        ext = Path(src_path).suffix.lower()
         severity = self.delextmap.get(ext, self.default_sev)
         print(Fore.RED+f"Severity: {severity} | File deleted: {event.src_path}")
         baselineengine.Logs(event.src_path, "DELETED")

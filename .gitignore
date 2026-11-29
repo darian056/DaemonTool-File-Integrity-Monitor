@@ -5,3 +5,5 @@ __pycache__
 fim_data/
 fim_Logs/
 testfiles/
+.venv/
+
