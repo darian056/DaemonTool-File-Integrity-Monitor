@@ -5,6 +5,10 @@ from colorama import Fore, Back, Style, init
 import logging
 from rich.console import Console
 import time
+import json
+
+
+
 
 
 
@@ -39,28 +43,49 @@ def Logs(path, event=None):
     logging.info(message)
 
 def option_a(b_path):
+    size_dict = {}
+    config_path = Path(__file__).resolve().parent / "config.json"
+    try:
+            with open(config_path, "r", encoding="utf-8") as cfg_file:
+                data = json.load(cfg_file)
+    except (FileNotFoundError, json.JSONDecodeError):
+            data = {}
+    Ignored_dir = data.get("excluded_dirs", []) #assigning the key to ignored dir
 
-        b_path.parent.mkdir(exist_ok=True)
+    b_path.parent.mkdir(exist_ok=True)#checking if the files already exist
 
-        if b_path.exists():
-            b_path.unlink()
-
-        p = Path.cwd()
-        data_dir = p / "fim_data"
-        log_dir = p / "fim_Logs"
-
-        with open(b_path, "a") as basefile:
-            for f in p.rglob("*"):
-
-                if f.is_relative_to(data_dir):
-                    continue
-                elif f.is_relative_to(log_dir):
-                    continue
-                else:
-                    if f.is_file():
-                        basefile.write(Calculate_File_hash(f))
+    if b_path.exists():
+        b_path.unlink()
+    p = Path.cwd()
+    data_dir = p / "fim_data"
+    log_dir = p / "fim_Logs"
 
 
+    
+
+    with open(b_path, "a") as basefile:
+        for f in p.rglob("*"):
+
+            if f.is_relative_to(data_dir):
+                continue
+            elif f.is_relative_to(log_dir):
+                continue
+            elif any(part in Ignored_dir for part in f.relative_to(p).parts):
+                    continue #checking dir name against the json file
+            else:
+                if f.is_file():
+                    basefile.write(Calculate_File_hash(f))
+                    file_size = f.stat().st_size
+                    key = str(Path(f).resolve())
+                    size_dict[key] = file_size
+
+    return size_dict
+                        
+
+def get_size_dict(b_path=None):
+    if b_path is None:
+        b_path = Path.cwd().resolve() / "fim_data" / "baseline.txt"
+    return option_a(Path(b_path))
 
 
 def option_b(b_path):
@@ -109,12 +134,13 @@ if __name__ == "__main__":
 
     path = Path.cwd()
     b_path = path / "fim_data" / "baseline.txt"
-
+    dict = {}
     if userin == "a":
         option_a(b_path)
         console = Console()
         with console.status("[bold cyan]Sorting through files & creating baseline...[/bold cyan]"):
             time.sleep(2)
+        dict = option_a(b_path)
         option_b(b_path)
     elif userin == "b":
         option_b(b_path)

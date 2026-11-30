@@ -8,29 +8,48 @@ from rich.console import Console
 import msvcrt
 import threading
 import json
-import os
 
 
 class MyEventHandler(FileSystemEventHandler):
-    def __init__(self, config_path = "config.JSON"):
+    def __init__(self, config_path = "config.json"):
         super().__init__()
         p = Path.cwd()
         self.logs_dir = (p / "fim_Logs").resolve()
         self.data_dir = (p / "fim_data").resolve()
         self.last_events = {} #keeps track of all of the events taking place all while the daemon is running and flushes once exited
-        with open (Path(config_path), "r", encoding="utf-8") as f:
-            self.config = json.load(f)
+        cfg_file = Path(config_path)
+        if not cfg_file.is_absolute():
+            cfg_file = Path(__file__).resolve().parent / cfg_file
+        try:
+            with open (cfg_file, "r", encoding="utf-8") as f:
+                self.config = json.load(f)
+        except (FileNotFoundError, json.JSONDecodeError) as e:
+            print(f"Warning: could not load {cfg_file} ({e}). Using defaults.")
+            self.config = {}
+
         self.extmap = self.config.get("severity_by_extension", {})
         self.delextmap = self.config.get("deleted_severity_by_extension", {})
         self.default_sev = self.config.get("default_severity", "LOW")
+        self.Ignored_dir = self.config.get("excluded_dirs", {})
 
     def should_ignore(self, p):
-        resolved_path = Path(p).resolve()
+        resolved_path = Path(os.fsdecode(p)).resolve()
 
         if resolved_path.is_relative_to(self.data_dir) or resolved_path.is_relative_to(self.logs_dir):
             return True
-        return False
 
+        if isinstance(self.Ignored_dir, dict):
+            excluded_dirs = self.Ignored_dir.get("excluded_dirs", [])
+        elif isinstance(self.Ignored_dir, list):
+            excluded_dirs = self.Ignored_dir
+        else:
+            excluded_dirs = []
+
+        excluded_set = set(excluded_dirs)
+        if any(part in excluded_set for part in resolved_path.parts):
+            return True
+
+        return False
 # created this because of duplicated alerts in the dev.logs file as well as the terminal alerts
     def is_debounce(self, p):
         current_time = time.time() #showing the current time
@@ -39,8 +58,7 @@ class MyEventHandler(FileSystemEventHandler):
         if resolved_path in self.last_events: #checks the dictionary if this path already exists
             if current_time - self.last_events[resolved_path] < 1.5: #checks the value of the path which is the current time, if the current time - logged time whenever it happened is less than 1.5 seconds its detecting two changes in the os so it discounts the second one beingmade to remove any duplicate logs and alerts
                 return True
-        self.last_events[resolved_path] = current_time #assigning the key and value
-        print(self.last_events) # just a test print so I can see whats actually happening
+        self.last_events[resolved_path] = current_time 
         return False
 
 
