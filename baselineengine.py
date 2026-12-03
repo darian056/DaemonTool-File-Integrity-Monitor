@@ -51,6 +51,7 @@ def option_a(b_path):
     except (FileNotFoundError, json.JSONDecodeError):
             data = {}
     Ignored_dir = data.get("excluded_dirs", []) #assigning the key to ignored dir
+    Ignored_files = data.get("excluded_filenames", [])
 
     b_path.parent.mkdir(exist_ok=True)#checking if the files already exist
 
@@ -58,7 +59,7 @@ def option_a(b_path):
         b_path.unlink()
     p = Path.cwd()
     data_dir = p / "fim_data"
-    log_dir = p / "fim_Logs"
+    log_dir = p / "fim_Logs" 
 
 
     
@@ -72,6 +73,8 @@ def option_a(b_path):
                 continue
             elif any(part in Ignored_dir for part in f.relative_to(p).parts):
                     continue #checking dir name against the json file
+            elif any(part in Ignored_files for part in f.relative_to(p).parts):
+                continue
             else:
                 if f.is_file():
                     basefile.write(Calculate_File_hash(f))

@@ -8,6 +8,7 @@ from rich.console import Console
 import msvcrt
 import threading
 import json
+import os
 
 
 class MyEventHandler(FileSystemEventHandler):
@@ -31,11 +32,14 @@ class MyEventHandler(FileSystemEventHandler):
         self.delextmap = self.config.get("deleted_severity_by_extension", {})
         self.default_sev = self.config.get("default_severity", "LOW")
         self.Ignored_dir = self.config.get("excluded_dirs", {})
+        self.Ignored_files = self.config.get("excluded_filenames", {})
 
     def should_ignore(self, p):
         resolved_path = Path(os.fsdecode(p)).resolve()
-
-        if resolved_path.is_relative_to(self.data_dir) or resolved_path.is_relative_to(self.logs_dir):
+        
+        if resolved_path == self.logs_dir or resolved_path == self.data_dir:
+            return True
+        if self.logs_dir in resolved_path.parents or self.data_dir in resolved_path.parents:
             return True
 
         if isinstance(self.Ignored_dir, dict):
@@ -45,8 +49,19 @@ class MyEventHandler(FileSystemEventHandler):
         else:
             excluded_dirs = []
 
-        excluded_set = set(excluded_dirs)
-        if any(part in excluded_set for part in resolved_path.parts):
+        if isinstance(self.Ignored_files, dict):
+            excluded_files = self.Ignored_files.get("excluded_filenames", [])
+        elif isinstance(self.Ignored_files, list):
+            excluded_files = self.Ignored_files
+        else:
+            excluded_files = []
+
+        excluded_setD = {d.lower() for d in excluded_dirs}
+        excluded_setF = {f.lower() for f in excluded_files}
+
+        if any(part.lower() in excluded_setD for part in resolved_path.parts):
+            return True
+        if resolved_path.name.lower() in excluded_setF:
             return True
 
         return False
