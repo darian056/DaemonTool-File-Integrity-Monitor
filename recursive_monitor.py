@@ -91,7 +91,7 @@ class MyEventHandler(FileSystemEventHandler):
         ext = Path(src_path).suffix.lower()
         severity = self.extmap.get(ext, self.default_sev)
         print(Fore.GREEN+f"Severity: {severity} | File created: {src_path}")
-        baselineengine.Logs(src_path, "CREATED")
+        baselineengine.Logs(src_path, "CREATED", severity)
 
     def on_deleted(self, event):
         if event.is_directory:
@@ -103,7 +103,7 @@ class MyEventHandler(FileSystemEventHandler):
         ext = Path(src_path).suffix.lower()
         severity = self.delextmap.get(ext, self.default_sev)
         print(Fore.RED+f"Severity: {severity} | File deleted: {event.src_path}")
-        baselineengine.Logs(event.src_path, "DELETED")
+        baselineengine.Logs(event.src_path, "DELETED", severity)
 
 
 console = Console() #simple CLI loading animation class object

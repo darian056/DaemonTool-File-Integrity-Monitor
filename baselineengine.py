@@ -23,7 +23,7 @@ def Calculate_File_hash(path):
     return f_path_hash
 
 
-def Logs(path, event=None):
+def Logs(path, event=None, severity=None):
     log_dir = Path("fim_Logs")
     log_dir.mkdir(exist_ok=True)
     logging.basicConfig(
@@ -36,9 +36,9 @@ def Logs(path, event=None):
     resolved_path = Path(path).resolve()
 
     if event == "DELETED":
-        message = f"{event} | {resolved_path}"
+        message = f"{event} | {resolved_path} | {severity}"
     else:
-        message = f"{event} | {resolved_path}" 
+        message = f"{event} | {resolved_path} | {severity}" 
 
     logging.info(message)
 
@@ -147,3 +147,5 @@ if __name__ == "__main__":
         option_b(b_path)
     elif userin == "b":
         option_b(b_path)
+    else:
+        print(Fore.RED+"Error: Invalid input " +userin+" Expected a or b.")
