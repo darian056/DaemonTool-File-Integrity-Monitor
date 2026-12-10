@@ -14,7 +14,9 @@ import os
 class MyEventHandler(FileSystemEventHandler):
     def __init__(self, config_path = "config.json"):
         super().__init__()
-        p = Path.cwd()
+        pathin = os.environ["MONITOR_PATHIN"]
+        p = Path(pathin)
+        self.watch_dir = p.resolve()
         self.logs_dir = (p / "fim_Logs").resolve()
         self.data_dir = (p / "fim_data").resolve()
         self.last_events = {} #keeps track of all of the events taking place all while the daemon is running and flushes once exited
@@ -78,10 +80,13 @@ class MyEventHandler(FileSystemEventHandler):
 
 
     def on_modified(self, event):
-        if event.is_directory or self.should_ignore(event.src_path) or self.is_debounce(event.src_path):
+        src_path = os.fsdecode(event.src_path)
+        if event.is_directory or self.should_ignore(src_path) or self.is_debounce(src_path):
             return
-        print(Fore.BLUE+f"File modified: {event.src_path}")
-        baselineengine.Logs(event.src_path, "MODIFIED")
+        ext = Path(src_path).suffix.lower()
+        severity = self.extmap.get(ext, self.default_sev)
+        print(Fore.BLUE + f"Severity: {severity} | File modified: {src_path}")
+        baselineengine.Logs(src_path, "MODIFIED", severity)
 
 
     def on_created(self, event):
@@ -119,35 +124,39 @@ def _watch_terminal_exit(exit_event: threading.Event):
         time.sleep(0.1)
 
 def start_fim_daemon():
+    observer = None
+    exit_requested = threading.Event()
     try:
         event_handler = MyEventHandler()
-        w_path_i = Path.cwd()
-        w_path = w_path_i.resolve()
-        b_path = w_path / "fim_data" / "baseline.txt"
+        w_path = event_handler.watch_dir
+        b_path = event_handler.data_dir / "baseline.txt"
+
         observer = Observer()
         observer.schedule(event_handler, path=str(w_path), recursive=True)
         observer.start()
-        exit_requested = threading.Event()
+
         key_thread = threading.Thread(
-        target=_watch_terminal_exit,
-        args=(exit_requested,),
-        daemon=True)
+            target=_watch_terminal_exit,
+            args=(exit_requested,),
+            daemon=True,
+        )
         key_thread.start()
 
-        with console.status(Fore.CYAN+"FIM Background Daemon running..."):
+        with console.status(Fore.CYAN + "FIM Background Daemon running..."):
             while not exit_requested.is_set():
                 time.sleep(0.5)
         with console.status(Fore.RED + "Exiting.."):
             time.sleep(1)
-        with console.status(Fore.GREEN+"Backing up baseline"):
+        with console.status(Fore.GREEN + "Backing up baseline"):
             time.sleep(1)
         baselineengine.option_a(b_path)
 
     except KeyboardInterrupt:
-        print(Fore.RED+f"Error occurred: KeyboardInterrupt")
-        with console.status(Fore.RED+"Stopping Daemon.."):
+        print(Fore.RED + "Error occurred: KeyboardInterrupt")
+        with console.status(Fore.RED + "Stopping Daemon.."):
             time.sleep(1)
     finally:
         exit_requested.set()
-        observer.stop()
-        observer.join()
+        if observer is not None:
+            observer.stop()
+            observer.join()

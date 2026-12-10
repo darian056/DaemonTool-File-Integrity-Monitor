@@ -268,7 +268,7 @@
     ".pst",
     ".ost"
   ],
-  "excluded_dirs": [".git", "__pycache__", "fim_data", "fim_Logs"],
+  "excluded_dirs": [".git", "__pycache__", "fim_data", "fim_Logs", ".venv"],
   "excluded_extensions": [".tmp", ".swp", ".bak", ".lock", ".lck"],
   "excluded_filenames": ["Thumbs.db", ".DS_Store", "config.json", "recursive_monitor.py", "baselineengine.py", ".gitignore", "requirements.txt"]
 }
